@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeGuru SQL Evaluator — Complete Architecture & Non-Developer Guide</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      padding-bottom: 64px;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #fff;
+      padding: 40px 24px;
+      border-bottom: 4px solid #3b82f6;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+    header h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; }
+    header p { color: #cbd5e1; margin-top: 8px; max-width: 780px; font-size: 1.02rem; }
+    .nav-pills {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px;
+    }
+    .nav-pill {
+      background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.22);
+      padding: 7px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; text-decoration: none; transition: 0.15s;
+    }
+    .nav-pill:hover { background: rgba(255,255,255,0.24); }
+    section { margin-top: 36px; }
+    .section-title {
+      font-size: 1.35rem; font-weight: 700; margin-bottom: 6px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-sub { color: var(--muted); font-size: 0.95rem; margin-bottom: 18px; }
+    .grid { display: grid; gap: 16px; }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+    }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .b-blue { background: var(--accent-soft); color: var(--accent); }
+    .b-green { background: var(--green-soft); color: var(--green); }
+    .b-amber { background: var(--amber-soft); color: var(--amber); }
+    .b-red { background: var(--red-soft); color: var(--red); }
+    .b-purple { background: var(--purple-soft); color: var(--purple); }
+
+    /* Pipeline stepper */
+    .pipeline-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px;
+      margin-bottom: 16px;
+    }
+    .stage-btn {
+      text-align: left; background: var(--card); border: 2px solid var(--border);
+      border-radius: 12px; padding: 12px 14px; cursor: pointer; transition: all 0.15s;
+    }
+    .stage-btn:hover { border-color: #93c5fd; transform: translateY(-1px); }
+    .stage-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+    .stage-num { font-size: 0.72rem; font-weight: 800; color: var(--accent); text-transform: uppercase; }
+    .stage-name { font-size: 0.92rem; font-weight: 700; margin-top: 2px; color: var(--ink); }
+    .stage-tech { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+    .detail-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 22px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px;
+    }
+    @media (max-width: 780px) { .detail-box { grid-template-columns: 1fr; } }
+    .detail-box h3 { font-size: 1.15rem; margin-bottom: 8px; }
+    .detail-list { margin-left: 18px; color: var(--muted); font-size: 0.94rem; }
+    .detail-list li { margin-bottom: 6px; }
+    .meta-panel {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+      font-size: 0.88rem;
+    }
+    .meta-panel div { margin-bottom: 8px; }
+    .meta-panel code {
+      background: #e2e8f0; padding: 2px 6px; border-radius: 5px; font-size: 0.82rem;
+    }
+
+    /* Folder tree */
+    .tree-wrap { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; }
+    @media (max-width: 820px) { .tree-wrap { grid-template-columns: 1fr; } }
+    .tree-list {
+      background: #0f172a; color: #e2e8f0; border-radius: 14px; padding: 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem;
+      max-height: 460px; overflow-y: auto;
+    }
+    .tree-item {
+      padding: 6px 10px; border-radius: 7px; cursor: pointer; display: flex; justify-content: space-between;
+      align-items: center; transition: 0.12s;
+    }
+    .tree-item:hover { background: rgba(255,255,255,0.08); }
+    .tree-item.active { background: #1d4ed8; color: #fff; }
+    .tree-folder { color: #93c5fd; font-weight: 700; padding: 8px 6px 4px; font-size: 0.8rem; text-transform: uppercase; }
+    .tree-tag { font-size: 0.7rem; opacity: 0.78; }
+
+    /* Simulator */
+    .sim-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .sim-btn {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 14px; font-size: 0.86rem; font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    .sim-btn:hover { border-color: var(--accent); }
+    .sim-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .sim-trace { display: grid; gap: 10px; }
+    .trace-step {
+      display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px;
+      border-radius: 10px; border: 1px solid var(--border); background: #fff;
+    }
+    .trace-icon {
+      width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center;
+      justify-content: center; font-weight: 800; font-size: 0.82rem; flex-shrink: 0;
+    }
+    .diagram-box {
+      background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+      overflow-x: auto;
+    }
+    .flow-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      min-width: 820px;
+    }
+    .flow-node {
+      flex: 1; border: 2px solid var(--border); border-radius: 12px; padding: 12px;
+      text-align: center; background: #f8fafc;
+    }
+    .flow-node strong { display: block; font-size: 0.86rem; color: var(--ink); }
+    .flow-node span { font-size: 0.75rem; color: var(--muted); }
+    .flow-arrow { font-size: 1.2rem; color: var(--accent); font-weight: 800; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>CodeGuru SQL Evaluator — Architecture & System Guide</h1>
+      <p>
+        A plain-English, interactive blueprint of how student SQL submissions are downloaded, checked for safety,
+        executed in an isolated PostgreSQL sandbox, scored deterministically against rubrics, and reviewed by the AI Master SQL Teacher.
+      </p>
+      <div class="nav-pills">
+        <a class="nav-pill" href="#overview">1. Big Picture Flow</a>
+        <a class="nav-pill" href="#pipeline">2. Step-by-Step Pipeline</a>
+        <a class="nav-pill" href="#tools">3. Tools & Tech Stack</a>
+        <a class="nav-pill" href="#folders">4. Folder & File Map</a>
+        <a class="nav-pill" href="#simulator">5. Live Scenario Simulator</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. BIG PICTURE -->
+    <section id="overview">
+      <div class="section-title">1. Big Picture: How Everything Connects</div>
+      <p class="section-sub">
+        Think of the SQL Evaluator like an automated teaching assistant with three strict rules:
+        <strong>(1) Never trust raw student code</strong>, <strong>(2) Grade in a clean disposable database</strong>, and <strong>(3) Let AI explain & arbitrate safely without breaking math or security</strong>.
+      </p>
+      <div class="diagram-box">
+        <div class="flow-row">
+          <div class="flow-node" style="border-color:#93c5fd;background:#eff6ff;">
+            <strong>1. LMS & Queue</strong>
+            <span>React + Node + BullMQ/Redis</span>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node">
+            <strong>2. File Loader</strong>
+            <span>Drive / GitHub / Zip / RTF</span>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node" style="border-color:#fca5a5;background:#fef2f2;">
+            <strong>3. AST Guard</strong>
+            <span>SQLGlot Security Check</span>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node" style="border-color:#86efac;background:#f0fdf4;">
+            <strong>4. Postgres Sandbox</strong>
+            <span>Docker PG16 Ephemeral Schema</span>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node">
+            <strong>5. Comparator</strong>
+            <span>Results + Catalog + State</span>
+          </div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-node" style="border-color:#c4b5fd;background:#f5f3ff;">
+            <strong>6. Contract + AI</strong>
+            <span>Score Sum + DeepSeek Teacher</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. INTERACTIVE PIPELINE -->
+    <section id="pipeline">
+      <div class="section-title">2. Inside the 7-Stage Pipeline (Click Any Stage)</div>
+      <p class="section-sub">Click each stage below to see what happens in plain English, which file runs it, and what safety checks exist.</p>
+      <div class="pipeline-bar" id="pipelineBar"></div>
+      <div class="detail-box" id="stageDetail"></div>
+    </section>
+
+    <!-- 3. TOOLS & STACK -->
+    <section id="tools">
+      <div class="section-title">3. Tools & Technologies We Use (and Why)</div>
+      <p class="section-sub">Every tool in the SQL Evaluator has one clear job.</p>
+      <div class="grid grid-3" id="toolsGrid"></div>
+    </section>
+
+    <!-- 4. FOLDER STRUCTURE -->
+    <section id="folders">
+      <div class="section-title">4. Folder & File Structure Explorer (Click Any File)</div>
+      <p class="section-sub">Exact layout of <code>central-evaluator/evaluators/sql/</code> and its connection to <code>async-lms</code>.</p>
+      <div class="tree-wrap">
+        <div class="tree-list" id="treeList"></div>
+        <div class="card" id="fileDetail"></div>
+      </div>
+    </section>
+
+    <!-- 5. SCENARIO SIMULATOR -->
+    <section id="simulator">
+      <div class="section-title">5. "What Happens When..." Interactive Simulator</div>
+      <p class="section-sub">Pick a real-world student scenario to trace how the system protects scores and prevents unfair zeros or false 100s.</p>
+      <div class="sim-buttons" id="simButtons"></div>
+      <div class="card">
+        <div id="simHeader" style="margin-bottom:14px;"></div>
+        <div class="sim-trace" id="simTrace"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STAGES = [
+      {
+        num: "Stage 1",
+        name: "LMS & Job Queue",
+        tech: "async-lms + Redis + BullMQ",
+        file: "async-lms/backend/controllers/evaluation.controller.js & central-evaluator/workers/sqlWorker.js",
+        summary: "When an instructor clicks Evaluate (or a student submits), the LMS sends the assignment instructions, rubric, test cases, and submission link to Central Evaluator. BullMQ queues the job in Redis so 75+ students don't crash the server at once.",
+        points: [
+          "Checks evaluationCache.js first using a fingerprint of the student's code + rubric + manifest + setup SQL.",
+          "Stores jobs in Redis (BullMQ) and processes them safely across workers with timeouts.",
+          "Maps results back to Neon PostgreSQL (evaluation_results) and reconciles statuses cleanly."
+        ],
+        protects: "Prevents duplicate work, absorbs traffic spikes, and keeps historical grades intact."
+      },
+      {
+        num: "Stage 2",
+        name: "File Loader & Cleaner",
+        tech: "Node.js + extract_sql_zip.py",
+        file: "evaluators/sql/submissionLoader.js & engine/extract_sql_zip.py",
+        summary: "Students submit links from Google Drive, GitHub repos/commits, Google Docs, `.zip` archives, or pasted text. The loader downloads the actual SQL and strips out rich-text/terminal clutter.",
+        points: [
+          "Converts Google Drive view links and GitHub blob/repo links into raw `.sql` content.",
+          "Extracts plain SQL from RTF documents, `.zip` files, and psql terminal transcripts.",
+          "Detects non-SQL uploads (PNG/JPG screenshots, PDFs, `.pgerd` pgAdmin diagram JSON, private 404 links) and returns NOT_EVALUABLE (never pretending it's SQL)."
+        ],
+        protects: "Stops screenshots, diagrams, and broken links from being misgraded as SQL syntax errors."
+      },
+      {
+        num: "Stage 3",
+        name: "AST Security Gatekeeper",
+        tech: "Python + SQLGlot 30",
+        file: "evaluators/sql/engine/ast_guard.py",
+        summary: "Before any student SQL touches a real database, SQLGlot parses it into an Abstract Syntax Tree (AST) to inspect every command safely.",
+        points: [
+          "Blocks dangerous administrative/system commands: DROP DATABASE, COPY, GRANT, REVOKE, SET ROLE, DO blocks, pg_read_file, pg_sleep.",
+          "Permits safe student workbench headers like CREATE DATABASE (commented out at runtime) and EXPLAIN.",
+          "Isolates harmless prose headings or stray typos (like `3 sql;` or `ALTER TABLE;`) so one stray line doesn't zero out valid CREATE TABLE statements.",
+          "Measures tree depth and total node count separately so normal multi-JOIN queries aren't falsely blocked."
+        ],
+        protects: "Prevents malicious SQL attacks while avoiding false zeros on normal student scripts."
+      },
+      {
+        num: "Stage 4",
+        name: "PostgreSQL Sandbox",
+        tech: "Docker PG16 + Ephemeral Schemas",
+        file: "evaluators/sql/engine/db_executor.py & schema_cleaner.py",
+        summary: "Each evaluation runs inside its own temporary PostgreSQL schema (`eval_slot_<jobId>`) using a restricted, low-privilege runner role.",
+        points: [
+          "Loads the teacher's setup schema/seed data (if the assignment uses a fixed dataset).",
+          "Applies strict resource limits: statement timeout, lock timeout, `work_mem = 16MB`, `temp_file_limit = 64MB`.",
+          "Executes multi-statement scripts with SAVEPOINT recovery so one bad practice query doesn't abort valid queries.",
+          "Drops the temporary schema immediately after evaluation (`schema_cleaner.py` also sweeps leftovers on startup)."
+        ],
+        protects: "Guarantees one student's tables/data can never leak into or corrupt another student's grading."
+      },
+      {
+        num: "Stage 5",
+        name: "Logic & Result Comparator",
+        tech: "Python + schema_differ + comparator",
+        file: "evaluators/sql/engine/sql_runner.py, comparator.py & schema_differ.py",
+        summary: "Runs each test case against the student's executed schema/queries and compares results by logic rather than brittle formatting.",
+        points: [
+          "Supports 3 assignment modes: Query Result comparison, Database State (`INSERT`/`UPDATE`/`DELETE`), and Schema/DDL (`information_schema`, `pg_indexes`, routines, triggers).",
+          "Auto-scopes `table_schema = 'public'` in catalog checks to `current_schema()` so tests work inside isolated `eval_slot_*` schemas.",
+          "Never compares `False == False` on empty schemas and never auto-loads `referenceScript` tables on DDL assignments when a student created zero tables.",
+          "Accepts equivalent SQL (different aliases, capitalization, `JOIN` vs `CTE`, or custom table names like `college_students` <-> `students` when logic-first mapping applies)."
+        ],
+        protects: "Rewards equivalent correct SQL logic while catching missing tables or wrong query output."
+      },
+      {
+        num: "Stage 6",
+        name: "Scoring Contract",
+        tech: "Deterministic JS Contract",
+        file: "evaluators/sql/scoringContract.js",
+        summary: "Maps test results strictly to rubric criteria by explicit `criterion_id` and enforces mathematical invariants.",
+        points: [
+          "Supports `all_or_nothing`, `weighted_assertions`, and `partial_credit_capped` scoring policies.",
+          "Guarantees `final_score === sum(criterion.earned_marks)` with decimal-safe rounding.",
+          "Returns `score = null` (status `EVALUATION_ERROR` or `NOT_EVALUABLE`) on missing test configuration or broken uploads instead of fabricating a student 0."
+        ],
+        protects: "Eliminates score/rubric mismatches, arbitrary caps (like 70%), and infrastructure zeros."
+      },
+      {
+        num: "Stage 7",
+        name: "AI Master SQL Teacher",
+        tech: "DeepSeek + Guardrails",
+        file: "evaluators/sql/aiFeedback.js & evaluatorService.js",
+        summary: "Acts as the Chief Academic Arbitrator on top of the deterministic draft: reviews the actual SQL, rubric, and test evidence to finalize marks and write actionable Before/After feedback.",
+        points: [
+          "Confirms accurate `100`s and accurate partial scores untouched (`ai_adjustment = 0`).",
+          "Rescues unfair `0`s when a minor slip (e.g., typo in FK table name or trailing comma) broke execution despite sound SQL logic.",
+          "Vetoes false positives and grades uncovered rubric criteria (like missing INSERTs/SELECTs when no automated test checked them).",
+          "Clamps every criterion to `[0, max]`, flags large overrides (`|delta| > 20`) for instructor review, never overrides security blocks/config errors, and falls back cleanly if DeepSeek is unavailable."
+        ],
+        protects: "Combines human-teacher fairness with mathematical invariants and instant fallback safety."
+      }
+    ];
+
+    const TOOLS = [
+      { badge: "Backend & Queue", color: "b-blue", name: "Node.js + Express + BullMQ", role: "API gateway, job queueing, retries, and webhook/result persistence." },
+      { badge: "Queue Store", color: "b-red", name: "Redis (ioredis)", role: "Stores queued evaluation jobs and caches evaluation fingerprints (`evaluationCache.js`)." },
+      { badge: "SQL Parser", color: "b-purple", name: "Python + SQLGlot (v30.24)", role: "Dialect-aware PostgreSQL AST parser for security checks, statement splitting, and clause detection." },
+      { badge: "Execution Sandbox", color: "b-green", name: "Docker PostgreSQL 16", role: "Real PostgreSQL engine running each student in an isolated `eval_slot_*` schema with resource caps." },
+      { badge: "AI Arbitrator", color: "b-amber", name: "DeepSeek LLM (OpenAI SDK)", role: "Master SQL Professor layer that arbitrates edge cases, grades uncovered criteria, and writes Before/After feedback." },
+      { badge: "LMS & Database", color: "b-blue", name: "React + Vite + Neon PG", role: "Instructor/Admin Evaluation Center UI, persistent filters/sorting, and Neon DB storage." }
+    ];
+
+    const FILES = [
+      { folder: "central-evaluator/evaluators/sql/", name: "evaluatorService.js", tag: "Orchestrator", desc: "Main JS entry point for a SQL job. Coordinates Phase 1 (download), Phase 2–3 (Python sandbox), Phase 4 (deterministic scoringContract), and Phase 5 (AI Teacher arbitration + guardrails)." },
+      { folder: "central-evaluator/evaluators/sql/", name: "submissionLoader.js", tag: "Ingestion", desc: "Downloads SQL from Google Drive, GitHub, Google Docs, or `.zip`; converts RTF & terminal transcripts into clean SQL; detects PNG/PDF/`.pgerd` uploads as NOT_EVALUABLE." },
+      { folder: "central-evaluator/evaluators/sql/", name: "scoringContract.js", tag: "Scoring Math", desc: "Deterministic criterion-first scorer. Binds tests to `criterion_id`, supports partial credit policies, validates rubric sums, and guarantees `final_score === sum(criteria)`." },
+      { folder: "central-evaluator/evaluators/sql/", name: "aiFeedback.js", tag: "AI Teacher", desc: "Calls DeepSeek with student SQL + runtime facts + rubric, runs `finalizeSqlArbitration` (clamping `[0, max]`), reconciles praise/deduction reasons, and provides `buildFallback()`." },
+      { folder: "central-evaluator/evaluators/sql/engine/", name: "sql_runner.py", tag: "Main Engine", desc: "Python orchestrator called by Node. Runs AST guard, sets up ephemeral Postgres schema, executes student & reference scripts, runs catalog/state/query tests, and outputs JSON." },
+      { folder: "central-evaluator/evaluators/sql/engine/", name: "ast_guard.py", tag: "Security Guard", desc: "SQLGlot AST validator. Blocks exploits (`COPY`, `GRANT`, `DROP DATABASE`, `pg_read_file`), isolates harmless prose headings/fragments, and checks nesting depth & node count." },
+      { folder: "central-evaluator/evaluators/sql/engine/", name: "db_executor.py", tag: "PG Sandbox", desc: "Manages Postgres connections, creates/drops `eval_slot_*` schemas, switches to restricted `sql_runner` role, enforces timeouts/memory limits, and handles SAVEPOINT recovery." },
+      { folder: "central-evaluator/evaluators/sql/engine/", name: "schema_differ.py", tag: "Normalization", desc: "Tokenizer-based statement splitter, prose auto-commenter, table/column fuzzy mapper (`college_students` <-> `students`), and `extract_expected_tables` (excluding `information_schema`)." },
+      { folder: "central-evaluator/evaluators/sql/engine/", name: "comparator.py", tag: "Comparison", desc: "Compares student vs expected query rows (ordered or unordered multiset, NULL handling, float tolerance, projection policies, and N+1 diagnostics)." },
+      { folder: "central-evaluator/evaluators/sql/engine/", name: "capability_registry.py", tag: "Plan Builder", desc: "Tracks supported SQL validation capabilities (`SUPPORTED`, `EXPERIMENTAL`, `UNSUPPORTED`) and validates evaluation plans." },
+      { folder: "central-evaluator/evaluators/sql/engine/", name: "routine_runner.py & trigger_runner.py", tag: "Procedures", desc: "Specialized runners for stored functions, procedures, and database triggers." },
+      { folder: "central-evaluator/evaluators/sql/engine/", name: "schema_cleaner.py & extract_sql_zip.py", tag: "Utilities", desc: "`schema_cleaner.py` sweeps orphaned schemas on worker boot; `extract_sql_zip.py` safely unpacks `.sql` files from `.zip` submissions." },
+      { folder: "central-evaluator/evaluators/sql/engine/", name: "test_sql_baseline.py & test/sql_scoring_contract.test.mjs", tag: "Tests", desc: "Automated regression suites (21 Python integration tests + 11 Node.js contract & arbitration unit tests)." },
+      { folder: "async-lms/", name: "evaluation.controller.js & ResultsPage / StudentTable / Evaluations", tag: "LMS UI & API", desc: "Triggers evaluations, reconciles results cleanly, persists Evaluation Center filters + StudentTable sort/page/filters, and locks Domain with an Assignments switcher." }
+    ];
+
+    const SCENARIOS = [
+      {
+        title: "Student uploads a PNG screenshot or .pgerd diagram instead of .sql",
+        badge: "b-red",
+        outcome: "Status: FAILED (NOT_EVALUABLE) | Score: —",
+        steps: [
+          ["1", "b-blue", "submissionLoader.js", "Inspects file magic bytes / headers and sees PNG image or pgAdmin JSON `.pgerd`."],
+          ["2", "b-red", "Blocked Before Sandbox", "Throws `NOT_EVALUABLE` with plain instructions telling the student how to export a `.sql` file from pgAdmin."],
+          ["3", "b-green", "UI & DB", "Marked `Failed` cleanly with actionable badge (`Invalid Format` / `pgAdmin Diagram`) — never crashes the worker."]
+        ]
+      },
+      {
+        title: "Student includes `CREATE DATABASE retail_db;` at the top of their script",
+        badge: "b-green",
+        outcome: "Status: COMPLETED | Score: 100",
+        steps: [
+          ["1", "b-blue", "ast_guard.py", "Permits `CREATE DATABASE` (while still blocking `DROP DATABASE` / `ALTER DATABASE`)."],
+          ["2", "b-green", "sql_runner.py", "Comments out `CREATE DATABASE ...;` with a neutral notice (`Skipped CREATE DATABASE`) so the rest of the script runs inside the ephemeral `eval_slot_*` schema."],
+          ["3", "b-purple", "AI Teacher", "Confirms `100/100` and explains that skipping `CREATE DATABASE` is just a sandbox rule, not a student error."]
+        ]
+      },
+      {
+        title: "Student submits only `SELECT version();` on a Table-Creation assignment",
+        badge: "b-amber",
+        outcome: "Status: COMPLETED | Draft: 14.29 -> AI Teacher Final: 2",
+        steps: [
+          ["1", "b-blue", "sql_runner.py", "Detects `information_schema` tests and refuses to auto-load `referenceScript` tables into the empty student schema."],
+          ["2", "b-green", "Catalog Guard", "Evaluates `SELECT COUNT(*) >= 2` -> `False` and fails it (`False != True`), blocking the old false `100`."],
+          ["3", "b-purple", "AI Teacher Arbitrator", "Vetoes remaining proportional draft marks on missing `CREATE TABLE`/constraints, awards `2/10` for valid `SELECT` syntax, and lists all missing DDL tasks."]
+        ]
+      },
+      {
+        title: "Student writes valid tables + FK, but has a typo (`store` vs `stores`) or stray prose heading",
+        badge: "b-purple",
+        outcome: "Status: COMPLETED | Rescued Partial Credit (e.g. 46–75 instead of 0)",
+        steps: [
+          ["1", "b-blue", "ast_guard.py", "Isolates stray prose headings (`3 sql;`, `Create Table;`) instead of aborting the entire script."],
+          ["2", "b-green", "db_executor.py", "Runs valid `CREATE TABLE` statements via SAVEPOINT recovery; records only the broken FK line in `scriptErrors`."],
+          ["3", "b-purple", "AI Teacher Arbitrator", "Reads the actual SQL, awards fair partial credit for valid table/PK/NOT NULL design, and shows exact `❌ Your Code` vs `✅ Corrected` fix."]
+        ]
+      },
+      {
+        title: "Student uses custom table name `college_students` instead of `students`",
+        badge: "b-green",
+        outcome: "Status: COMPLETED | Score: 100",
+        steps: [
+          ["1", "b-blue", "schema_differ.py", "Matches `college_students` <-> `students` via fuzzy domain similarity (`0.85`)."],
+          ["2", "b-green", "sql_runner.py", "Evaluates the student's query logic against their own created & populated table."],
+          ["3", "b-purple", "AI Teacher", "Confirms 100/100 because SQL logic and results are correct."]
+        ]
+      },
+      {
+        title: "DeepSeek AI API hits 402 Insufficient Balance or times out",
+        badge: "b-amber",
+        outcome: "Status: COMPLETED | Deterministic Score + Safe Fallback Feedback",
+        steps: [
+          ["1", "b-blue", "aiFeedback.js", "Fails fast on `400/401/402/403` (zero wasted retry delay) or retries `429` rate limits up to 4 times."],
+          ["2", "b-green", "buildFallback()", "Reads finalized `criteriaResults` (clamped `[0, max]`), preserves exact `final_score === sum(criteria)`, and lists test failures."],
+          ["3", "b-purple", "Resilience", "Students never lose scores or crash — grading completes smoothly with accurate deterministic marks."]
+        ]
+      }
+    ];
+
+    // Render Stages
+    const pipelineBar = document.getElementById("pipelineBar");
+    const stageDetail = document.getElementById("stageDetail");
+    function renderStage(idx) {
+      const s = STAGES[idx];
+      pipelineBar.innerHTML = STAGES.map((st, i) => `
+        <button class="stage-btn ${i === idx ? "active" : ""}" onclick="renderStage(${i})">
+          <div class="stage-num">${st.num}</div>
+          <div class="stage-name">${st.name}</div>
+          <div class="stage-tech">${st.tech}</div>
+        </button>
+      `).join("");
+      stageDetail.innerHTML = `
+        <div>
+          <h3>${s.num}: ${s.name}</h3>
+          <p style="color:var(--muted);margin-bottom:12px;">${s.summary}</p>
+          <ul class="detail-list">${s.points.map(p => `<li>${p}</li>`).join("")}</ul>
+        </div>
+        <div class="meta-panel">
+          <div><strong>Key Files:</strong><br/><code>${s.file}</code></div>
+          <div><strong>Technology:</strong><br/>${s.tech}</div>
+          <div><strong>What It Protects Against:</strong><br/>${s.protects}</div>
+        </div>
+      `;
+    }
+    renderStage(0);
+
+    // Render Tools
+    document.getElementById("toolsGrid").innerHTML = TOOLS.map(t => `
+      <div class="card">
+        <span class="badge ${t.color}">${t.badge}</span>
+        <h3 style="margin:10px 0 6px;font-size:1.05rem;">${t.name}</h3>
+        <p style="color:var(--muted);font-size:0.9rem;">${t.role}</p>
+      </div>
+    `).join("");
+
+    // Render Folder Explorer
+    const treeList = document.getElementById("treeList");
+    const fileDetail = document.getElementById("fileDetail");
+    function renderTree(idx) {
+      let lastFolder = "";
+      let html = "";
+      FILES.forEach((f, i) => {
+        if (f.folder !== lastFolder) {
+          html += `<div class="tree-folder">${f.folder}</div>`;
+          lastFolder = f.folder;
+        }
+        html += `
+          <div class="tree-item ${i === idx ? "active" : ""}" onclick="renderTree(${i})">
+            <span>${f.name}</span>
+            <span class="tree-tag">${f.tag}</span>
+          </div>
+        `;
+      });
+      treeList.innerHTML = html;
+      const cur = FILES[idx];
+      fileDetail.innerHTML = `
+        <span class="badge b-blue">${cur.tag}</span>
+        <h3 style="margin:10px 0 4px;font-size:1.15rem;">${cur.name}</h3>
+        <p style="font-size:0.84rem;color:var(--muted);margin-bottom:12px;"><code>${cur.folder}${cur.name}</code></p>
+        <p style="font-size:0.96rem;color:var(--ink);">${cur.desc}</p>
+      `;
+    }
+    renderTree(0);
+
+    // Render Simulator
+    const simButtons = document.getElementById("simButtons");
+    const simHeader = document.getElementById("simHeader");
+    const simTrace = document.getElementById("simTrace");
+    function renderSim(idx) {
+      const sc = SCENARIOS[idx];
+      simButtons.innerHTML = SCENARIOS.map((item, i) => `
+        <button class="sim-btn ${i === idx ? "active" : ""}" onclick="renderSim(${i})">${item.title}</button>
+      `).join("");
+      simHeader.innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+          <strong style="font-size:1.05rem;">${sc.title}</strong>
+          <span class="badge ${sc.badge}">${sc.outcome}</span>
+        </div>
+      `;
+      simTrace.innerHTML = sc.steps.map(st => `
+        <div class="trace-step">
+          <div class="trace-icon ${st[1]}">${st[0]}</div>
+          <div>
+            <strong style="font-size:0.92rem;">${st[2]}</strong>
+            <p style="color:var(--muted);font-size:0.9rem;margin-top:2px;">${st[3]}</p>
+          </div>
+        </div>
+      `).join("");
+    }
+    renderSim(0);
+  </script>
+</body>
+</html>
